@@ -37,6 +37,7 @@ router.get("/analytics/ratings", (req, res) => mlProxy(req, res, "/analytics/rat
 router.get("/analytics/trending-genres", (req, res) => mlProxy(req, res, "/analytics/trending-genres"));
 router.get("/analytics/content-lifecycle", (req, res) => mlProxy(req, res, "/analytics/content-lifecycle"));
 router.get("/analytics/quality-scores", (req, res) => mlProxy(req, res, "/analytics/quality-scores"));
+router.get("/titles/search", (req, res) => mlProxy(req, res, "/titles/search"));
 router.get("/titles", (req, res) => mlProxy(req, res, "/titles"));
 router.get("/titles/:id", (req, res) => mlProxy(req, res, `/titles/${req.params.id}`));
 router.get("/health", (req, res) => mlProxy(req, res, "/health"));

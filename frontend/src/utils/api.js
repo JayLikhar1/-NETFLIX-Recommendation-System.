@@ -14,6 +14,8 @@ export const mlAPI = {
   predict: (data) => api.post('/ml/predict', data),
   titles: (limit = 50, offset = 0, type = null) =>
     api.get('/ml/titles', { params: { limit, offset, ...(type && { type }) } }),
+  titleSearch: (q, limit = 10) =>
+    api.get('/ml/titles/search', { params: { q, limit } }),
   titleById: (id) => api.get(`/ml/titles/${id}`),
   analytics: {
     overview: () => api.get('/ml/analytics/overview'),
