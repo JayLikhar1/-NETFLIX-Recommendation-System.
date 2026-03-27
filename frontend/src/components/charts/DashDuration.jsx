@@ -2,42 +2,44 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieCha
 import StatCard from '../ui/StatCard'
 import { Clock } from 'lucide-react'
 
-const COLORS = ['#e50914','#ff6b35','#f59e0b','#22c55e','#06b6d4','#6366f1']
+const COLORS = ['#ff2d55','#bf5af2','#0a84ff','#32d74b','#ff9f0a','#64d2ff']
+const TT = { background: 'rgba(0,0,0,0.9)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, color: '#fff', fontSize: 12 }
 
 export default function DashDuration({ data }) {
-  if (!data) return <div className="glass rounded-2xl h-64 shimmer" />
-  const dist = data.movie_duration_distribution || []
+  if (!data) return <div className="rounded-2xl h-64 shimmer" />
+  const dist    = data.movie_duration_distribution || []
   const seasons = data.tv_season_distribution || []
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
-        <StatCard icon={Clock} label="Avg Movie Duration" value={`${data.avg_movie_duration} min`} color="red" index={0} />
-        <StatCard icon={Clock} label="Median Duration" value={`${data.median_movie_duration} min`} color="blue" index={1} />
+        <StatCard icon={Clock} label="Avg Movie Duration"    value={`${data.avg_movie_duration} min`}    color="blue"   index={0} />
+        <StatCard icon={Clock} label="Median Movie Duration" value={`${data.median_movie_duration} min`} color="purple" index={1} />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="glass rounded-2xl p-5 border border-white/5">
-          <h3 className="text-sm font-semibold text-white/50 mb-4">Movie Duration Distribution</h3>
+        <div className="rounded-2xl p-5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <h3 className="text-sm font-semibold mb-4" style={{ color: 'rgba(255,255,255,0.5)' }}>Movie Duration Distribution</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={dist}>
-              <XAxis dataKey="bucket" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} />
-              <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} />
-              <Tooltip contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }} />
-              <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+              <XAxis dataKey="bucket" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'rgba(255,255,255,0.2)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={TT} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
+              <Bar dataKey="count" radius={[6,6,0,0]} maxBarSize={40}>
                 {dist.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="glass rounded-2xl p-5 border border-white/5">
-          <h3 className="text-sm font-semibold text-white/50 mb-4">TV Show Seasons Distribution</h3>
+        <div className="rounded-2xl p-5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <h3 className="text-sm font-semibold mb-4" style={{ color: 'rgba(255,255,255,0.5)' }}>TV Show Seasons Distribution</h3>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={seasons} dataKey="count" nameKey="seasons" cx="50%" cy="50%" outerRadius={80}
-                label={({ seasons, percent }) => `${seasons}S ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+              <Pie data={seasons} dataKey="count" nameKey="seasons" cx="50%" cy="50%" outerRadius={85} strokeWidth={0}
+                label={({ seasons, percent }) => `${seasons}S ${(percent*100).toFixed(0)}%`}
+                labelLine={{ stroke: 'rgba(255,255,255,0.15)' }}>
                 {seasons.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
-              <Tooltip contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }} />
+              <Tooltip contentStyle={TT} />
             </PieChart>
           </ResponsiveContainer>
         </div>
