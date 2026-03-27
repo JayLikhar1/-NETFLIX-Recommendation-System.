@@ -7,7 +7,7 @@ import Dashboard from './pages/Dashboard'
 import Explore from './pages/Explore'
 import Chat from './pages/Chat'
 import Library from './pages/Library'
-import Predict from './pages/Predict'
+
 import Profile from './pages/Profile'
 import Settings from './pages/Settings'
 
@@ -22,7 +22,7 @@ export default function App() {
           <Route path="/explore" element={<Explore />} />
           <Route path="/chat" element={<Chat />} />
           <Route path="/library" element={<Library />} />
-          <Route path="/predict" element={<Predict />} />
+
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>

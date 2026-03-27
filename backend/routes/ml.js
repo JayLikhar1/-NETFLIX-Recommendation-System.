@@ -27,7 +27,6 @@ router.get("/recommend/trending", (req, res) => mlProxy(req, res, "/recommend/tr
 router.get("/recommend/top-rated", (req, res) => mlProxy(req, res, "/recommend/top-rated"));
 router.post("/search", (req, res) => mlProxy(req, res, "/search", "POST", req.body));
 router.post("/chat", (req, res) => mlProxy(req, res, "/chat", "POST", req.body));
-router.post("/predict", (req, res) => mlProxy(req, res, "/predict", "POST", req.body));
 router.get("/analytics/overview", (req, res) => mlProxy(req, res, "/analytics/overview"));
 router.get("/analytics/genres", (req, res) => mlProxy(req, res, "/analytics/genres"));
 router.get("/analytics/yearly", (req, res) => mlProxy(req, res, "/analytics/yearly"));

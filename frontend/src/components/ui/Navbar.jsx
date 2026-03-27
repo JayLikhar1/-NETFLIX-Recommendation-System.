@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Home, BarChart2, Search, MessageCircle, BookMarked, User, Settings, Zap } from 'lucide-react'
+import { Home, BarChart2, Search, MessageCircle, BookMarked, User, Settings } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useState, useEffect } from 'react'
 
@@ -10,7 +10,6 @@ const links = [
   { to: '/explore',   icon: Search,        label: 'Explore',   color: '#0a84ff' },
   { to: '/chat',      icon: MessageCircle, label: 'AI Chat',   color: '#32d74b' },
   { to: '/library',   icon: BookMarked,    label: 'Library',   color: '#ff9f0a' },
-  { to: '/predict',   icon: Zap,           label: 'Predict',   color: '#ff375f' },
   { to: '/profile',   icon: User,          label: 'Profile',   color: '#64d2ff' },
   { to: '/settings',  icon: Settings,      label: 'Settings',  color: '#98989d' },
 ]
