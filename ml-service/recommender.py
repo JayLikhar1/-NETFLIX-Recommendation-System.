@@ -124,3 +124,97 @@ class RecommendationEngine:
         if row.empty:
             return None
         return self._row_to_dict(row.iloc[0].to_dict())
+
+    def get_because_you_watched(self, show_id: str, n: int = 10):
+        """Personalized 'Because you watched X' recommendations."""
+        row = self.df[self.df["show_id"] == show_id]
+        if row.empty:
+            return []
+        idx = row.index[0]
+        sim_scores = cosine_similarity(self.tfidf_matrix[idx], self.tfidf_matrix).flatten()
+        sim_indices = sim_scores.argsort()[::-1][1:n+1]
+        results = []
+        for i in sim_indices:
+            r = self.df.iloc[i].to_dict()
+            r["similarity_score"] = round(float(sim_scores[i]), 4)
+            results.append(self._row_to_dict(r) | {"similarity_score": r["similarity_score"]})
+        return results
+
+    def get_mood_filtered(self, mood: str, n: int = 20):
+        """Return content matching a mood keyword mapping."""
+        mood_map = {
+            "thrilled":  ["Thrillers", "Action", "Crime", "Horror"],
+            "relaxed":   ["Comedies", "Romantic", "Family", "Animation"],
+            "emotional": ["Dramas", "Romantic", "International"],
+            "curious":   ["Documentaries", "Science", "Nature", "History"],
+            "excited":   ["Action", "Adventure", "Sci-Fi", "Fantasy"],
+            "funny":     ["Comedies", "Stand-Up", "Anime"],
+            "dark":      ["Horror", "Crime", "Thrillers", "Mystery"],
+            "inspired":  ["Documentaries", "Sports", "Biographies"],
+        }
+        genres = mood_map.get(mood.lower(), ["Dramas"])
+        pattern = "|".join(genres)
+        mask = self.df["listed_in"].str.contains(pattern, case=False, na=False)
+        filtered = self.df[mask].copy()
+        filtered["score"] = filtered["description"].str.len() / 100 + (filtered["release_year"] - 2000).clip(0)
+        top = filtered.nlargest(n, "score")
+        return [self._row_to_dict(r) for _, r in top.iterrows()]
+
+    def get_hidden_gems(self, n: int = 20):
+        """High quality but lesser-known titles (older or niche genres)."""
+        df = self.df.copy()
+        niche_genres = ["Documentaries", "International", "Anime", "Independent", "Classic"]
+        pattern = "|".join(niche_genres)
+        niche_mask = df["listed_in"].str.contains(pattern, case=False, na=False)
+        df["gem_score"] = (
+            (df["description"].str.len() / 300).clip(0, 1) * 40 +
+            niche_mask.astype(int) * 30 +
+            ((df["release_year"] - 1990) / 30).clip(0, 1) * 30
+        )
+        top = df.nlargest(n, "gem_score")
+        return [self._row_to_dict(r) for _, r in top.iterrows()]
+
+    def get_by_director(self, director_name: str, n: int = 20):
+        """All titles by a specific director."""
+        mask = self.df["director"].str.contains(director_name, case=False, na=False)
+        results = self.df[mask].head(n)
+        return [self._row_to_dict(r) for _, r in results.iterrows()]
+
+    def get_by_cast(self, actor_name: str, n: int = 20):
+        """All titles featuring a specific actor."""
+        mask = self.df["cast"].str.contains(actor_name, case=False, na=False)
+        results = self.df[mask].head(n)
+        return [self._row_to_dict(r) for _, r in results.iterrows()]
+
+    def get_smart_collections(self):
+        """Auto-generated themed collections."""
+        df = self.df
+        collections = []
+
+        # 90s Classics
+        c90 = df[(df["release_year"] >= 1990) & (df["release_year"] < 2000)].sample(min(10, len(df[(df["release_year"] >= 1990) & (df["release_year"] < 2000)])))
+        if len(c90): collections.append({"id": "90s", "name": "90s Classics", "emoji": "📼", "items": [self._row_to_dict(r) for _, r in c90.iterrows()]})
+
+        # Short Films Under 60min
+        short = df[(df["duration_mins"] > 0) & (df["duration_mins"] < 60)].sample(min(10, len(df[(df["duration_mins"] > 0) & (df["duration_mins"] < 60)])))
+        if len(short): collections.append({"id": "short", "name": "Quick Watches", "emoji": "⚡", "items": [self._row_to_dict(r) for _, r in short.iterrows()]})
+
+        # International Gems
+        intl = df[df["listed_in"].str.contains("International", case=False, na=False)].sample(min(10, len(df[df["listed_in"].str.contains("International", case=False, na=False)])))
+        if len(intl): collections.append({"id": "intl", "name": "World Cinema", "emoji": "🌍", "items": [self._row_to_dict(r) for _, r in intl.iterrows()]})
+
+        # Binge-worthy Shows (3+ seasons)
+        import re as _re
+        def seasons(d):
+            m = _re.search(r"(\d+)\s+Season", str(d))
+            return int(m.group(1)) if m else 0
+        df2 = df.copy()
+        df2["seasons"] = df2["duration"].apply(seasons)
+        binge = df2[df2["seasons"] >= 3].sample(min(10, len(df2[df2["seasons"] >= 3])))
+        if len(binge): collections.append({"id": "binge", "name": "Binge-Worthy", "emoji": "🔥", "items": [self._row_to_dict(r) for _, r in binge.iterrows()]})
+
+        # Award Season Picks (TV-MA dramas)
+        award = df[df["listed_in"].str.contains("Drama", case=False, na=False) & (df["rating"] == "TV-MA")].sample(min(10, len(df[df["listed_in"].str.contains("Drama", case=False, na=False) & (df["rating"] == "TV-MA")])))
+        if len(award): collections.append({"id": "award", "name": "Award Season Picks", "emoji": "🏆", "items": [self._row_to_dict(r) for _, r in award.iterrows()]})
+
+        return collections

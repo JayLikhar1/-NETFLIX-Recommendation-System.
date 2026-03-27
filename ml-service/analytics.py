@@ -180,3 +180,88 @@ class AnalyticsEngine:
             "top_quality_shows": top_shows.to_dict("records"),
             "avg_quality_score": round(float(df["quality_score"].mean()), 1),
         }
+
+    def get_director_stats(self):
+        df = self.df[self.df["director"] != ""].copy()
+        director_data = {}
+        for _, row in df.iterrows():
+            for d in row["director"].split(","):
+                d = d.strip()
+                if not d: continue
+                if d not in director_data:
+                    director_data[d] = {"titles": 0, "genres": [], "ratings": [], "years": []}
+                director_data[d]["titles"] += 1
+                director_data[d]["genres"].extend([g.strip() for g in row["listed_in"].split(",")])
+                if row["rating"]: director_data[d]["ratings"].append(row["rating"])
+                if row["release_year"] > 0: director_data[d]["years"].append(row["release_year"])
+
+        top = sorted(director_data.items(), key=lambda x: x[1]["titles"], reverse=True)[:20]
+        return {
+            "top_directors": [
+                {
+                    "director": name,
+                    "title_count": v["titles"],
+                    "top_genre": Counter(v["genres"]).most_common(1)[0][0] if v["genres"] else "",
+                    "avg_year": round(np.mean(v["years"]), 0) if v["years"] else 0,
+                    "most_common_rating": Counter(v["ratings"]).most_common(1)[0][0] if v["ratings"] else "",
+                }
+                for name, v in top
+            ]
+        }
+
+    def get_decade_stats(self):
+        df = self.df[self.df["release_year"] > 0].copy()
+        df["decade"] = (df["release_year"] // 10 * 10).astype(str) + "s"
+        decade_counts = df.groupby(["decade", "type"]).size().reset_index(name="count")
+        decade_genres = {}
+        for decade, group in df.groupby("decade"):
+            all_g = []
+            for g in group["listed_in"]:
+                all_g.extend([x.strip() for x in g.split(",") if x.strip()])
+            top5 = Counter(all_g).most_common(5)
+            decade_genres[decade] = [{"genre": g, "count": c} for g, c in top5]
+        return {
+            "by_decade": decade_counts.to_dict("records"),
+            "genre_by_decade": decade_genres,
+        }
+
+    def get_sentiment_stats(self):
+        """Simple keyword-based sentiment on descriptions."""
+        df = self.df.copy()
+        positive_words = ["love", "joy", "triumph", "hope", "friendship", "adventure", "comedy", "laugh", "happy", "inspire"]
+        negative_words = ["dark", "murder", "crime", "death", "horror", "terror", "war", "violence", "tragedy", "fear"]
+        intense_words  = ["thriller", "suspense", "mystery", "twist", "shocking", "explosive", "intense", "gripping"]
+
+        def score(desc):
+            d = desc.lower()
+            pos = sum(1 for w in positive_words if w in d)
+            neg = sum(1 for w in negative_words if w in d)
+            ins = sum(1 for w in intense_words if w in d)
+            if ins >= 2: return "Intense"
+            if pos > neg: return "Uplifting"
+            if neg > pos: return "Dark"
+            return "Neutral"
+
+        df["sentiment"] = df["description"].apply(score)
+        dist = df["sentiment"].value_counts().to_dict()
+        by_genre = {}
+        for sent, group in df.groupby("sentiment"):
+            all_g = []
+            for g in group["listed_in"]:
+                all_g.extend([x.strip() for x in g.split(",") if x.strip()])
+            by_genre[sent] = Counter(all_g).most_common(5)
+
+        return {
+            "distribution": [{"sentiment": k, "count": v} for k, v in dist.items()],
+            "genre_by_sentiment": {k: [{"genre": g, "count": c} for g, c in v] for k, v in by_genre.items()},
+        }
+
+    def get_cast_stats(self):
+        df = self.df[self.df["cast"] != ""].copy()
+        actor_counts = Counter()
+        for cast in df["cast"]:
+            for a in cast.split(","):
+                a = a.strip()
+                if a: actor_counts[a] += 1
+        top = actor_counts.most_common(20)
+        return {"top_actors": [{"actor": a, "count": c} for a, c in top]}

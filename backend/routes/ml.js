@@ -41,4 +41,16 @@ router.get("/titles", (req, res) => mlProxy(req, res, "/titles"));
 router.get("/titles/:id", (req, res) => mlProxy(req, res, `/titles/${req.params.id}`));
 router.get("/health", (req, res) => mlProxy(req, res, "/health"));
 
+// New feature ML routes
+router.get("/recommend/because-you-watched/:showId", (req, res) => mlProxy(req, res, `/recommend/because-you-watched/${req.params.showId}`));
+router.get("/recommend/mood/:mood", (req, res) => mlProxy(req, res, `/recommend/mood/${req.params.mood}`));
+router.get("/recommend/hidden-gems", (req, res) => mlProxy(req, res, "/recommend/hidden-gems"));
+router.get("/recommend/director/:name", (req, res) => mlProxy(req, res, `/recommend/director/${encodeURIComponent(req.params.name)}`));
+router.get("/recommend/cast/:name", (req, res) => mlProxy(req, res, `/recommend/cast/${encodeURIComponent(req.params.name)}`));
+router.get("/recommend/smart-collections", (req, res) => mlProxy(req, res, "/recommend/smart-collections"));
+router.get("/analytics/director-stats", (req, res) => mlProxy(req, res, "/analytics/director-stats"));
+router.get("/analytics/decade-stats", (req, res) => mlProxy(req, res, "/analytics/decade-stats"));
+router.get("/analytics/sentiment", (req, res) => mlProxy(req, res, "/analytics/sentiment"));
+router.get("/analytics/cast-stats", (req, res) => mlProxy(req, res, "/analytics/cast-stats"));
+
 module.exports = router;

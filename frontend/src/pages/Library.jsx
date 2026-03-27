@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Heart, Clock, Trash2, BookMarked } from 'lucide-react'
+import { Heart, Clock, Trash2, BookMarked, Play } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import ContentCard from '../components/ui/ContentCard'
 import Modal from '../components/ui/Modal'
 import { historyAPI } from '../utils/api'
 
 export default function Library() {
-  const { favorites, history, user, refreshData } = useApp()
-  const [tab, setTab] = useState('favorites')
+  const { favorites, history, continueWatching, user, refreshData, markNotInterested } = useApp()
+  const [tab, setTab]       = useState('favorites')
   const [selected, setSelected] = useState(null)
 
   const clearHistory = async () => {
@@ -17,11 +17,13 @@ export default function Library() {
     refreshData()
   }
 
-  const items = tab === 'favorites' ? favorites : history
   const TABS = [
-    { id: 'favorites', label: 'Favorites', icon: Heart,  count: favorites.length, color: '#ff2d55' },
-    { id: 'history',   label: 'History',   icon: Clock,  count: history.length,   color: '#0a84ff' },
+    { id: 'favorites', label: 'Favorites',         icon: Heart,  count: favorites.length,       color: '#ff2d55' },
+    { id: 'history',   label: 'History',            icon: Clock,  count: history.length,         color: '#0a84ff' },
+    { id: 'continue',  label: 'Continue Watching',  icon: Play,   count: continueWatching.length, color: '#32d74b' },
   ]
+
+  const items = tab === 'favorites' ? favorites : tab === 'history' ? history : continueWatching
 
   return (
     <div className="min-h-screen pt-20 pb-16 px-6 max-w-7xl mx-auto" style={{ background: '#000' }}>

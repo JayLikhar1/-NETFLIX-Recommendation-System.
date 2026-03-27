@@ -54,6 +54,50 @@ const SCHEMA = `
     results_count INTEGER DEFAULT 0,
     searched_at TEXT DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS continue_watching (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    show_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    type TEXT,
+    listed_in TEXT,
+    release_year INTEGER,
+    progress INTEGER DEFAULT 0,
+    last_watched TEXT DEFAULT (datetime('now')),
+    UNIQUE(user_id, show_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS not_interested (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    show_id TEXT NOT NULL,
+    marked_at TEXT DEFAULT (datetime('now')),
+    UNIQUE(user_id, show_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS watchlist_shares (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    share_token TEXT UNIQUE NOT NULL,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS achievements (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    badge_type TEXT NOT NULL,
+    badge_name TEXT NOT NULL,
+    earned_at TEXT DEFAULT (datetime('now')),
+    UNIQUE(user_id, badge_type)
+  );
+
+  CREATE TABLE IF NOT EXISTS streak (
+    user_id TEXT PRIMARY KEY,
+    current_streak INTEGER DEFAULT 0,
+    longest_streak INTEGER DEFAULT 0,
+    last_watch_date TEXT DEFAULT ''
+  );
 `
 
 // Save DB to disk

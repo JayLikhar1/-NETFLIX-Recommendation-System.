@@ -28,6 +28,7 @@ app.use('/api/users', require('./routes/users'))
 app.use('/api/favorites', require('./routes/favorites'))
 app.use('/api/history', require('./routes/history'))
 app.use('/api/ml', require('./routes/ml'))
+app.use('/api/features', require('./routes/features'))
 
 app.use((err, req, res, next) => {
   console.error(err.stack)

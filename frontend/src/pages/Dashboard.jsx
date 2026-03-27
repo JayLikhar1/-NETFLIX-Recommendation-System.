@@ -24,11 +24,6 @@ const TABS = [
   { id: 'lifecycle',  label: 'Lifecycle',     icon: RefreshCw,  color: '#bf5af2' },
 ]
 
-const CHART_STYLE = {
-  background: 'rgba(255,255,255,0.03)',
-  border: '1px solid rgba(255,255,255,0.06)',
-}
-
 export default function Dashboard() {
   const [active, setActive] = useState('overview')
   const [data, setData] = useState({})
