@@ -15,7 +15,7 @@ AI-powered OTT Analytics & Recommendation Platform built with MERN (no MongoDB) 
 ```bash
 cd ml-service
 pip install -r requirements.txt
-cp .env.example .env   # add your GROQ_API_KEY
+# .env already contains GROQ_API_KEY
 uvicorn main:app --reload --port 8000
 ```
 
