@@ -1,18 +1,19 @@
 /**
- * SQLite database setup using better-sqlite3
+ * SQLite via sql.js (pure JS/WASM - no native compilation needed)
+ * Persists to disk as a binary .db file on every write.
  */
 
-const Database = require("better-sqlite3");
-const path = require("path");
+const initSqlJs = require('sql.js')
+const fs = require('fs')
+const path = require('path')
+const { v4: uuidv4 } = require('uuid')
 
-const DB_PATH = path.join(__dirname, "netflix_app.db");
-const db = new Database(DB_PATH);
+const DB_PATH = path.join(__dirname, 'netflix_app.db')
 
-// Enable WAL mode for better performance
-db.pragma("journal_mode = WAL");
+let db = null
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
-db.exec(`
+const SCHEMA = `
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     username TEXT UNIQUE NOT NULL,
@@ -22,7 +23,6 @@ db.exec(`
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
   );
-
   CREATE TABLE IF NOT EXISTS favorites (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -36,7 +36,6 @@ db.exec(`
     added_at TEXT DEFAULT (datetime('now')),
     UNIQUE(user_id, show_id)
   );
-
   CREATE TABLE IF NOT EXISTS watch_history (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -48,7 +47,6 @@ db.exec(`
     progress INTEGER DEFAULT 0,
     watched_at TEXT DEFAULT (datetime('now'))
   );
-
   CREATE TABLE IF NOT EXISTS search_logs (
     id TEXT PRIMARY KEY,
     user_id TEXT,
@@ -56,16 +54,97 @@ db.exec(`
     results_count INTEGER DEFAULT 0,
     searched_at TEXT DEFAULT (datetime('now'))
   );
-`);
+`
 
-// Seed a default user if none exists
-const existing = db.prepare("SELECT id FROM users LIMIT 1").get();
-if (!existing) {
-  const { v4: uuidv4 } = require("uuid");
-  db.prepare(`
-    INSERT OR IGNORE INTO users (id, username, email, avatar)
-    VALUES (?, ?, ?, ?)
-  `).run(uuidv4(), "netflix_user", "user@netflix.com", "");
+// Save DB to disk
+function persist() {
+  const data = db.export()
+  fs.writeFileSync(DB_PATH, Buffer.from(data))
 }
 
-module.exports = db;
+// Wrap sql.js to look like better-sqlite3 (sync API)
+function makeWrapper(sqlJsDb) {
+  return {
+    prepare(sql) {
+      return {
+        run(...params) {
+          try {
+            sqlJsDb.run(sql, params)
+            persist()
+            return { changes: 1 }
+          } catch (e) {
+            throw e
+          }
+        },
+        get(...params) {
+          const stmt = sqlJsDb.prepare(sql)
+          stmt.bind(params)
+          if (stmt.step()) {
+            const row = stmt.getAsObject()
+            stmt.free()
+            return row
+          }
+          stmt.free()
+          return undefined
+        },
+        all(...params) {
+          const results = []
+          const stmt = sqlJsDb.prepare(sql)
+          stmt.bind(params)
+          while (stmt.step()) results.push(stmt.getAsObject())
+          stmt.free()
+          return results
+        },
+      }
+    },
+    exec(sql) {
+      sqlJsDb.run(sql)
+      persist()
+    },
+    // Alias
+    run(sql, params = []) {
+      sqlJsDb.run(sql, params)
+      persist()
+    },
+  }
+}
+
+// ─── Async init - called once at startup ─────────────────────────────────────
+let dbWrapper = null
+let initPromise = null
+
+async function getDb() {
+  if (dbWrapper) return dbWrapper
+  if (initPromise) return initPromise
+
+  initPromise = (async () => {
+    const SQL = await initSqlJs()
+    if (fs.existsSync(DB_PATH)) {
+      const fileBuffer = fs.readFileSync(DB_PATH)
+      db = new SQL.Database(fileBuffer)
+    } else {
+      db = new SQL.Database()
+    }
+    dbWrapper = makeWrapper(db)
+    // Create schema
+    db.run(SCHEMA)
+    persist()
+
+    // Seed default user if none
+    const stmt = db.prepare('SELECT id FROM users LIMIT 1')
+    const hasUser = stmt.step()
+    stmt.free()
+    if (!hasUser) {
+      db.run(
+        `INSERT OR IGNORE INTO users (id, username, email, avatar) VALUES (?, ?, ?, ?)`,
+        [uuidv4(), 'netflix_user', 'user@netflix.com', '']
+      )
+      persist()
+    }
+    return dbWrapper
+  })()
+
+  return initPromise
+}
+
+module.exports = { getDb }
